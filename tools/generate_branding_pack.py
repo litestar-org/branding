@@ -1,13 +1,14 @@
 """Generate the complete 22-project Ecosystem Branding Pack and inline README banners."""
 
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
 import shutil
 import struct
 import subprocess
 import sys
+import zlib
+from dataclasses import dataclass
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BRANDING_OUT_DIR = REPO_ROOT / "assets" / "projects"
@@ -178,8 +179,8 @@ class VectorFont:
         parts.append("</g>")
         return start_x + total_w / 2.0, "".join(parts)
 
-    def render_regular_centered(self, text: str, center_x: float, baseline_y: float, fill: str) -> str:
-        """Render an uppercase string in the legacy 31.14px Regular subtitle style centered at center_x."""
+    def measure_regular(self, text: str) -> tuple[float, list[tuple[float, str]]]:
+        """Measure and position an uppercase string in the 31.14px Regular subtitle style."""
         clean = text.upper()
         tracking = 12.2
         space_width = 22.0
@@ -196,11 +197,14 @@ class VectorFont:
             min_x, max_x = min(xs), max(xs)
             items.append((cursor - min_x, raw_d))
             advance = max_x - min_x
-            if idx < len(clean) - 1 and clean[idx + 1] != " ":
-                advance += tracking
-            elif idx < len(clean) - 1 and clean[idx + 1] == " ":
+            if idx < len(clean) - 1:
                 advance += tracking
             cursor += advance
+        return cursor, items
+
+    def render_regular_centered(self, text: str, center_x: float, baseline_y: float, fill: str) -> str:
+        """Render an uppercase string in the legacy 31.14px Regular subtitle style centered at center_x."""
+        cursor, items = self.measure_regular(text)
         start_x = center_x - cursor / 2.0
         parts: list[str] = []
         for gx, d in items:
@@ -335,10 +339,10 @@ class ProjectBrandSpec:
             "litestar_saq": f"""  <path d="M204 104A80 80 0 1 0 194 176" {sa}/>
   <path d="M204 68V106H166" {sa}/>
   <path d="M138 72L92 132H132L116 184L164 124H124L138 72Z" {sa}/>""",
-            "litestar_mcp": f"""  <path d="M148 44L52 140C38.75 153.25 38.75 174.75 52 188C65.25 201.25 86.75 201.25 100 188L176 112" {sa}/>
-  <path d="M80 144L156 68C169.25 54.75 190.75 54.75 204 68C217.25 81.25 217.25 102.75 204 116L108 212" {sa}/>
-  <circle cx="156" cy="36" r="12" {sa}/>
-  <circle cx="100" cy="220" r="12" {sa}/>""",
+            "litestar_mcp": f"""  <path d="M 136.84 49.16 L 64.71 121.28 A 33.00 33.00 0 1 0 111.38 167.95 L 166.54 112.80" {sa}/>
+  <path d="M 119.16 206.84 L 191.29 134.72 A 33.00 33.00 0 1 0 144.62 88.05 L 89.46 143.20" {sa}/>
+  <circle cx="152.40" cy="33.60" r="9" fill="{color}"/>
+  <circle cx="103.60" cy="222.40" r="9" fill="{color}"/>""",
             "litestar_granian": f"""  <path d="M196 154A74 74 0 1 1 148 56" {sa}/>
   <path d="M28 182C80 198 144 176 208 92" {sa}/>
   <path d="M172 92H208V128" {sa}/>
@@ -378,37 +382,99 @@ class ProjectBrandSpec:
             f"</svg>\n"
         )
 
-    def inline_banner_svg(self, font: VectorFont, dark: bool = True) -> str:
-        """Build a 1600x388 (viewBox 1200x291) 2-tier inline banner matching the original Litestar typography."""
-        if self.icon_key == "litestar":
-            icon_block = font.litestar_star_dark if dark else font.litestar_star_light
-        else:
-            icon_block = f'<g transform="translate(230.0, 36.5) scale(0.85)">\n{self.svg_body(GOLD, font)}\n</g>'
-
+    def inline_banner_svg(
+        self,
+        font: VectorFont,
+        dark: bool = True,
+        icon_bounds: tuple[float, float, float, float] | None = None,
+    ) -> str:
+        """Build a 1600x388 (viewBox 1200x291) 2-tier inline banner optically centered in the canvas."""
         header_color = WHITE if dark else NAVY
         sub_color = WHITE if dark else LEGACY_SUB_LIGHT
         sub_y = 214.882456 if dark else 212.215453
         line_stroke = GOLD if dark else "#000000"
 
-        if self.header_text == "LITESTAR":
+        if self.icon_key == "litestar":
+            icon_block = font.litestar_star_dark if dark else font.litestar_star_light
             header_block = font.litestar_header_dark if dark else font.litestar_header_light
-            center_x = 793.6
-        else:
-            center_x, header_block = font.render_bold_header(
-                self.header_text, start_x=543.6, baseline_y=155.83, fill=header_color
+            sub_block = font.render_regular_centered(self.sub_text, center_x=793.6, baseline_y=sub_y, fill=sub_color)
+            divider = (
+                f'<path stroke-linecap="round" transform="matrix(0, 0.75, -0.75, 0, 511.169216, 40.05441)" '
+                f'fill="none" stroke-linejoin="miter" d="M 1.50037 1.501663 L 279.65144 1.501663 " '
+                f'stroke="{line_stroke}" stroke-width="3" stroke-opacity="1" stroke-miterlimit="4"/>'
+            )
+            return (
+                '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                'width="1600" zoomAndPan="magnify" viewBox="0 0 1200 290.999983" height="388" '
+                'preserveAspectRatio="xMidYMid meet" version="1.0">'
+                f"{icon_block}{header_block}{sub_block}{divider}</svg>"
             )
 
-        sub_block = font.render_regular_centered(self.sub_text, center_x=center_x, baseline_y=sub_y, fill=sub_color)
-        divider = (
-            f'<path stroke-linecap="round" transform="matrix(0, 0.75, -0.75, 0, 511.169216, 40.05441)" '
-            f'fill="none" stroke-linejoin="miter" d="M 1.50037 1.501663 L 279.65144 1.501663 " '
-            f'stroke="{line_stroke}" stroke-width="3" stroke-opacity="1" stroke-miterlimit="4"/>'
+        ink_min_x, ink_min_y, ink_max_x, ink_max_y = icon_bounds or (32.0, 32.0, 224.0, 224.0)
+        raw_w = max(1.0, ink_max_x - ink_min_x)
+        raw_h = max(1.0, ink_max_y - ink_min_y)
+        icon_scale = min(176.0 / raw_h, 196.0 / raw_w)
+        icon_ink_w = raw_w * icon_scale
+        icon_ink_h = raw_h * icon_scale
+
+        sub_w, _ = font.measure_regular(self.sub_text)
+        if self.header_text == "LITESTAR":
+            header_w = 493.9
+            word_raw_center = 796.55
+            text_block_w = max(header_w, sub_w)
+            text_raw_left = word_raw_center - text_block_w / 2.0
+        else:
+            header_w, _ = font.measure_bold(self.header_text, cap_height=64.08, tracking=16.5, space_width=28.0)
+            text_block_w = max(header_w, sub_w)
+            word_raw_center = 0.0
+            text_raw_left = 0.0
+
+        pad = 48.0
+        div_w = 3.5
+        div_h = 184.0
+        target_cy = 148.0
+
+        lockup_w = icon_ink_w + pad + div_w + pad + text_block_w
+        icon_left = (1200.0 - lockup_w) / 2.0
+        icon_tx = icon_left - ink_min_x * icon_scale
+        icon_ty = (target_cy - icon_ink_h / 2.0) - ink_min_y * icon_scale
+        div_x = icon_left + icon_ink_w + pad
+        div_y = target_cy - div_h / 2.0
+        text_left = div_x + div_w + pad
+
+        icon_block = (
+            f'<g transform="translate({icon_tx:.4f}, {icon_ty:.4f}) scale({icon_scale:.4f})">\n'
+            f"{self.svg_body(GOLD, font)}\n"
+            f"</g>"
         )
+        divider = (
+            f'<rect x="{div_x:.4f}" y="{div_y:.2f}" width="{div_w:.2f}" height="{div_h:.2f}" '
+            f'rx="1.75" fill="{line_stroke}"/>'
+        )
+
+        if self.header_text == "LITESTAR":
+            header_block = font.litestar_header_dark if dark else font.litestar_header_light
+            sub_block = font.render_regular_centered(
+                self.sub_text, center_x=word_raw_center, baseline_y=sub_y, fill=sub_color
+            )
+            text_shift_x = text_left - text_raw_left
+            text_group = f'<g transform="translate({text_shift_x:.4f}, 0)">{header_block}{sub_block}</g>'
+        else:
+            text_center_x = text_left + text_block_w / 2.0
+            header_start_x = text_center_x - header_w / 2.0
+            _, header_block = font.render_bold_header(
+                self.header_text, start_x=header_start_x, baseline_y=155.83, fill=header_color
+            )
+            sub_block = font.render_regular_centered(
+                self.sub_text, center_x=text_center_x, baseline_y=sub_y, fill=sub_color
+            )
+            text_group = f"{header_block}{sub_block}"
+
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
             'width="1600" zoomAndPan="magnify" viewBox="0 0 1200 290.999983" height="388" '
             'preserveAspectRatio="xMidYMid meet" version="1.0">'
-            f"{icon_block}{header_block}{sub_block}{divider}</svg>"
+            f"{icon_block}{divider}{text_group}</svg>"
         )
 
     def legacy_litestar_inline_svg(self, font: VectorFont, label_text: str, dark: bool = True) -> str:
@@ -706,8 +772,65 @@ def padded_square_svg(spec: ProjectBrandSpec, font: VectorFont, pad_canvas: int 
     return spec.wrap_svg(body, width=pad_canvas, height=pad_canvas, viewbox=f"0 0 {pad_canvas} {pad_canvas}")
 
 
-def generate_project_pack(spec: ProjectBrandSpec, root_dir: Path, font: VectorFont) -> None:
-    """Generate svg/, png/, banners/, and favicons/ for a single project."""
+def measure_png_alpha_bounds(png_path: Path) -> tuple[float, float, float, float]:
+    """Return (min_x, min_y, max_x, max_y) of non-transparent pixels in an RGBA PNG."""
+    raw = png_path.read_bytes()
+    pos = 8
+    idat = bytearray()
+    width = 0
+    height = 0
+    while pos < len(raw):
+        length, ctype = struct.unpack(">I4s", raw[pos : pos + 8])
+        data = raw[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            width, height = struct.unpack(">II", data[:8])
+        elif ctype == b"IDAT":
+            idat.extend(data)
+        elif ctype == b"IEND":
+            break
+    decompressed = zlib.decompress(bytes(idat))
+    stride = width * 4
+    recon = bytearray(height * stride)
+    for y in range(height):
+        filt = decompressed[y * (stride + 1)]
+        row_in = decompressed[y * (stride + 1) + 1 : (y + 1) * (stride + 1)]
+        row_out = y * stride
+        prev_out = (y - 1) * stride
+        for i in range(stride):
+            a = recon[row_out + i - 4] if i >= 4 else 0
+            b = recon[prev_out + i] if y > 0 else 0
+            c = recon[prev_out + i - 4] if (y > 0 and i >= 4) else 0
+            val = row_in[i]
+            if filt == 1:
+                val = (val + a) & 0xFF
+            elif filt == 2:
+                val = (val + b) & 0xFF
+            elif filt == 3:
+                val = (val + ((a + b) >> 1)) & 0xFF
+            elif filt == 4:
+                pred = a + b - c
+                pa, pb, pc = abs(pred - a), abs(pred - b), abs(pred - c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                val = (val + pr) & 0xFF
+            recon[row_out + i] = val
+
+    min_x, min_y, max_x, max_y = width, height, -1, -1
+    for y in range(height):
+        base = y * stride
+        for x in range(width):
+            if recon[base + x * 4 + 3] > 20:
+                min_x = min(min_x, x)
+                max_x = max(max_x, x)
+                min_y = min(min_y, y)
+                max_y = max(max_y, y)
+    if max_x < min_x or max_y < min_y:
+        return (32.0, 32.0, 224.0, 224.0)
+    return (float(min_x), float(min_y), float(max_x), float(max_y))
+
+
+def generate_project_pack(spec: ProjectBrandSpec, root_dir: Path, font: VectorFont) -> tuple[float, float, float, float]:
+    """Generate svg/, png/, banners/, and favicons/ for a single project and return its measured icon ink bounds."""
     proj_dir = root_dir / spec.slug
     svg_dir = proj_dir / "svg"
     png_dir = proj_dir / "png"
@@ -750,16 +873,17 @@ def generate_project_pack(spec: ProjectBrandSpec, root_dir: Path, font: VectorFo
     (svg_dir / "badge-light.svg").write_text(badge_light_svg, encoding="utf-8")
     (svg_dir / "square-dark.svg").write_text(square_dark_svg, encoding="utf-8")
 
-    banner_inline_dark_svg = spec.inline_banner_svg(font, dark=True)
-    banner_inline_light_svg = spec.inline_banner_svg(font, dark=False)
+    for sz in (64, 128, 256, 512, 1024):
+        rasterize_svg_to_png(svg_dir / "icon-gold.svg", png_dir / f"icon-gold-{sz}.png", sz, sz)
+    shutil.copyfile(png_dir / "icon-gold-256.png", png_dir / "logo-default.png")
+    icon_bounds = measure_png_alpha_bounds(png_dir / "icon-gold-256.png")
+
+    banner_inline_dark_svg = spec.inline_banner_svg(font, dark=True, icon_bounds=icon_bounds)
+    banner_inline_light_svg = spec.inline_banner_svg(font, dark=False, icon_bounds=icon_bounds)
     (svg_dir / "banner-inline-dark.svg").write_text(banner_inline_dark_svg, encoding="utf-8")
     (svg_dir / "banner-inline-light.svg").write_text(banner_inline_light_svg, encoding="utf-8")
     rasterize_svg_to_png(svg_dir / "banner-inline-dark.svg", banners_dir / "banner-inline-dark.png", 1600, 388)
     rasterize_svg_to_png(svg_dir / "banner-inline-light.svg", banners_dir / "banner-inline-light.png", 1600, 388)
-
-    for sz in (64, 128, 256, 512, 1024):
-        rasterize_svg_to_png(svg_dir / "icon-gold.svg", png_dir / f"icon-gold-{sz}.png", sz, sz)
-    shutil.copyfile(png_dir / "icon-gold-256.png", png_dir / "logo-default.png")
 
     rasterize_svg_to_png(svg_dir / "icon-navy.svg", png_dir / "icon-navy-512.png", 512, 512)
     rasterize_svg_to_png(svg_dir / "icon-white.svg", png_dir / "icon-white-512.png", 512, 512)
@@ -816,12 +940,17 @@ def generate_project_pack(spec: ProjectBrandSpec, root_dir: Path, font: VectorFo
         f'<meta name="theme-color" content="{NAVY}">\n'
     )
     (favicons_dir / "head-tags.html").write_text(head_tags, encoding="utf-8")
+    return icon_bounds
 
 
-def generate_legacy_inline_banners(font: VectorFont) -> None:
+def generate_legacy_inline_banners(
+    font: VectorFont,
+    icon_bounds_by_slug: dict[str, tuple[float, float, float, float]] | None = None,
+) -> None:
     """Generate missing inline SVG/PNG banners in Branding - SVG/PNG - Transparent without overwriting originals."""
     LEGACY_SVG_TRANSPARENT_DIR.mkdir(parents=True, exist_ok=True)
     LEGACY_PNG_TRANSPARENT_DIR.mkdir(parents=True, exist_ok=True)
+    bounds_map = icon_bounds_by_slug or {}
 
     for spec in PROJECTS:
         if not spec.legacy_label:
@@ -830,7 +959,7 @@ def generate_legacy_inline_banners(font: VectorFont) -> None:
             svg_name = f"{spec.legacy_label} - Banner - Inline - {mode_label}.svg"
             svg_target = LEGACY_SVG_TRANSPARENT_DIR / svg_name
             if spec.standalone_inline:
-                svg_content = spec.inline_banner_svg(font, dark=is_dark)
+                svg_content = spec.inline_banner_svg(font, dark=is_dark, icon_bounds=bounds_map.get(spec.slug))
             else:
                 svg_content = spec.legacy_litestar_inline_svg(font, spec.legacy_label, dark=is_dark)
             svg_target.write_text(svg_content, encoding="utf-8")
@@ -1052,9 +1181,10 @@ def main() -> None:
     target_dir.mkdir(parents=True, exist_ok=True)
 
     font = VectorFont.load_from_repo(REPO_ROOT)
+    icon_bounds_by_slug: dict[str, tuple[float, float, float, float]] = {}
     for spec in PROJECTS:
-        generate_project_pack(spec, target_dir, font)
-    generate_legacy_inline_banners(font)
+        icon_bounds_by_slug[spec.slug] = generate_project_pack(spec, target_dir, font)
+    generate_legacy_inline_banners(font, icon_bounds_by_slug)
     write_projects_readme_and_gallery(target_dir)
     sys.stdout.write(f"Generated branding pack for {len(PROJECTS)} projects in {target_dir}\n")
 
