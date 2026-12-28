@@ -1,6 +1,6 @@
 # Litestar Ecosystem Branding Pack
 
-Unified vector and raster branding pack across all 22 ecosystem packages.
+Unified vector and raster branding pack across all 23 ecosystem packages.
 
 ## Brand Specifications
 
@@ -9,7 +9,7 @@ Unified vector and raster branding pack across all 22 ecosystem packages.
 - **Primary Light Surface**: `#F8FAFC` / `#FFFFFF`
 - **Vector Grid**: `256x256` (`viewBox="0 0 256 256"`), `stroke-width="14"`, `stroke-linecap="round"`, `stroke-linejoin="round"`
 
-## Included Projects (22)
+## Included Projects (23)
 
 | Slug | Project | Description | Master Vector | Inline Banner |
 | :--- | :--- | :--- | :--- | :--- |
@@ -34,6 +34,7 @@ Unified vector and raster branding pack across all 22 ecosystem packages.
 | `litestar-autowire` | **Litestar Autowire** | Automatic Domain & Dependency Wiring | [`litestar-autowire/svg/icon-gold.svg`](litestar-autowire/svg/icon-gold.svg) | [`litestar-autowire/svg/banner-inline-dark.svg`](litestar-autowire/svg/banner-inline-dark.svg) |
 | `litestar-email` | **Litestar Email** | Multi-Provider Transactional Email Plugin | [`litestar-email/svg/icon-gold.svg`](litestar-email/svg/icon-gold.svg) | [`litestar-email/svg/banner-inline-dark.svg`](litestar-email/svg/banner-inline-dark.svg) |
 | `litestar-htmx` | **Litestar HTMX** | Server-Driven Hypermedia & HX-Swap Utilities | [`litestar-htmx/svg/icon-gold.svg`](litestar-htmx/svg/icon-gold.svg) | [`litestar-htmx/svg/banner-inline-dark.svg`](litestar-htmx/svg/banner-inline-dark.svg) |
+| `litestar-asyncapi` | **Litestar AsyncAPI** | AsyncAPI 3.1 Specification & Real-Time Documentation | [`litestar-asyncapi/svg/icon-gold.svg`](litestar-asyncapi/svg/icon-gold.svg) | [`litestar-asyncapi/svg/banner-inline-dark.svg`](litestar-asyncapi/svg/banner-inline-dark.svg) |
 | `flow` | **Flow** | Spec-First Engineering & Directed Agent Workflows | [`flow/svg/icon-gold.svg`](flow/svg/icon-gold.svg) | [`flow/svg/banner-inline-dark.svg`](flow/svg/banner-inline-dark.svg) |
 
 ## Per-Project Folder Layout

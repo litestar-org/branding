@@ -1,4 +1,4 @@
-"""Generate the complete 22-project Ecosystem Branding Pack and inline README banners."""
+"""Generate the complete 23-project Ecosystem Branding Pack and inline README banners."""
 
 import json
 import re
@@ -330,6 +330,13 @@ class ProjectBrandSpec:
   <path d="M184 68L232 128L184 188" {sa}/>
   <path d="M96 104H160L140 84" {sa}/>
   <path d="M160 152H96L116 172" {sa}/>""",
+            "litestar_asyncapi": f"""  <circle cx="56" cy="128" r="20" {sa}/>
+  <circle cx="200" cy="128" r="20" {sa}/>
+  <circle cx="128" cy="128" r="10" fill="{color}"/>
+  <path d="M70 88C96 40 160 40 186 88" {sa}/>
+  <path d="M164 78L186 88L189 64" {sa}/>
+  <path d="M186 168C160 216 96 216 70 168" {sa}/>
+  <path d="M92 178L70 168L67 192" {sa}/>""",
             "litestar_vite": f"""  <path d="M148 24L52 140H126L102 232L204 112H130L148 24Z" {sa}/>""",
             "litestar_queues": f"""  <rect x="32" y="44" width="136" height="36" rx="18" {sa}/>
   <rect x="60" y="110" width="136" height="36" rx="18" {sa}/>
@@ -707,6 +714,16 @@ PROJECTS: tuple[ProjectBrandSpec, ...] = (
         "Server-Driven Hypermedia & HX-Swap Utilities",
         "litestar_htmx",
         legacy_label="HTMX",
+        standalone_inline=False,
+    ),
+    ProjectBrandSpec(
+        "litestar-asyncapi",
+        "Litestar AsyncAPI",
+        "LITESTAR",
+        "ASYNCAPI",
+        "AsyncAPI 3.1 Specification & Real-Time Documentation",
+        "litestar_asyncapi",
+        legacy_label="AsyncAPI",
         standalone_inline=False,
     ),
     ProjectBrandSpec(
@@ -1175,7 +1192,7 @@ uv run python tools/generate_branding_pack.py
 
 
 def main() -> None:
-    """Build the complete Branding Pack for all 22 ecosystem projects and missing inline banners."""
+    """Build the complete Branding Pack for all 23 ecosystem projects and missing inline banners."""
     args = [a for a in sys.argv[1:] if a != "--force"]
     target_dir = Path(args[0]) if args else BRANDING_OUT_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
