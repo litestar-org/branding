@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" role="img" aria-label="Litestar AsyncAPI">
+  <title>Litestar AsyncAPI</title>
+  <circle cx="56" cy="128" r="20" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="200" cy="128" r="20" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="128" r="10" fill="#202235"/>
+  <path d="M70 88C96 40 160 40 186 88" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M164 78L186 88L189 64" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M186 168C160 216 96 216 70 168" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M92 178L70 168L67 192" fill="none" stroke="#202235" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
